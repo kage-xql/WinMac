@@ -745,7 +745,7 @@ pub fn warm(paths: Vec<PathBuf>, jobs: Option<usize>, pipelines: bool) -> Result
 }
 
 #[cfg(test)]
-mod tests {
+mod warm_tests {
     use super::{WARM_STAMP_VALUE, metal_warmup_succeeded, warm_stamp_is_current};
 
     #[test]
