@@ -744,28 +744,6 @@ pub fn warm(paths: Vec<PathBuf>, jobs: Option<usize>, pipelines: bool) -> Result
     Ok(())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{WARM_STAMP_VALUE, metal_warmup_succeeded, warm_stamp_is_current};
-
-    #[test]
-    fn metal_warmup_rejects_a_backend_failure_with_no_successes() {
-        assert!(!metal_warmup_succeeded(0, 0, 0, 25_693));
-    }
-
-    #[test]
-    fn metal_warmup_accepts_partial_success_and_clean_success() {
-        assert!(metal_warmup_succeeded(1, 0, 0, 2));
-        assert!(metal_warmup_succeeded(23_012, 2_681, 0, 0));
-    }
-
-    #[test]
-    fn legacy_warm_stamp_is_invalidated_after_metal_preparation_changes() {
-        assert!(!warm_stamp_is_current(b"ok"));
-        assert!(warm_stamp_is_current(WARM_STAMP_VALUE));
-    }
-}
-
 /// Shows on stderr how far `workers` are through `file`'s `jobs` (`next`
 /// hands them out) until they finish: on a terminal one line rewritten
 /// every second, else a line every 10 s; then the file's last line.
@@ -1320,9 +1298,34 @@ pub(crate) fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-#[cfg(all(test, windows))]
+#[cfg(test)]
 mod tests {
+    use super::{WARM_STAMP_VALUE, metal_warmup_succeeded, warm_stamp_is_current};
+
+    #[test]
+    fn metal_warmup_rejects_a_backend_failure_with_no_successes() {
+        assert!(!metal_warmup_succeeded(0, 0, 0, 25_693));
+    }
+
+    #[test]
+    fn metal_warmup_accepts_partial_success_and_clean_success() {
+        assert!(metal_warmup_succeeded(1, 0, 0, 2));
+        assert!(metal_warmup_succeeded(23_012, 2_681, 0, 0));
+    }
+
+    #[test]
+    fn cached_compute_alone_counts_as_a_success() {
+        assert!(metal_warmup_succeeded(0, 0, 1, 2));
+    }
+
+    #[test]
+    fn legacy_warm_stamp_is_invalidated_after_metal_preparation_changes() {
+        assert!(!warm_stamp_is_current(b"ok"));
+        assert!(warm_stamp_is_current(WARM_STAMP_VALUE));
+    }
+
     /// Shader dumps are game-derived, so a dump directory in the repo is refused.
+    #[cfg(windows)]
     #[test]
     fn emit_dump_inside_repo_is_refused() {
         // SAFETY: no other test in this binary touches the environment.
